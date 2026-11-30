@@ -14,6 +14,10 @@ public class LoopManager : MonoBehaviour
     public PlayerReset playerReset;
     public PlayerInteraction playerInteraction;
 
+    [Header("Fall Reset Settings")]
+    public bool enableFallReset = true;
+    public float fallResetHeight = -3f;
+
     [Header("Resettable Objects")]
     public ResettableObject[] resettableObjects;
 
@@ -61,7 +65,19 @@ public class LoopManager : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Pause when player has no control
+        if (enableFallReset &&
+            playerReset.transform.position.y <
+            fallResetHeight)
+        {
+            Debug.Log(
+                "Player fell into the pit."
+            );
+
+            ResetLoop();
+
+            return;
+        }
+
         if (!playerReset.HasControl)
         {
             return;
@@ -90,7 +106,7 @@ public class LoopManager : MonoBehaviour
 
     public void ResetLoop()
     {
-        // Release held objects before teleporting
+        // Release held objects first
         if (playerInteraction != null)
         {
             playerInteraction.ResetInteraction();
@@ -99,7 +115,7 @@ public class LoopManager : MonoBehaviour
         // Restore player
         playerReset.ResetPlayer();
 
-        // Restore all non-anchored objects
+        // Restore non-anchored physical objects
         if (resettableObjects != null)
         {
             foreach (ResettableObject obj
@@ -116,6 +132,7 @@ public class LoopManager : MonoBehaviour
 
         // Start next loop
         loopCount++;
+
         remainingTime = loopDuration;
 
         UpdateUI();
@@ -141,8 +158,8 @@ public class LoopManager : MonoBehaviour
 
             timerText.color =
                 remainingTime <= warningTime
-                ? warningColor
-                : normalColor;
+                    ? warningColor
+                    : normalColor;
         }
 
         if (loopText != null)

@@ -31,6 +31,8 @@ public class PlayerInteraction : MonoBehaviour
     private PickupObject focusedObject;
     private PickupObject heldObject;
 
+    private BridgeController focusedBridge;
+
     public PickupObject HeldObject => heldObject;
     public bool IsHolding => heldObject != null;
 
@@ -93,6 +95,27 @@ public class PlayerInteraction : MonoBehaviour
         // Detect objects
         UpdateFocus();
 
+        if (focusedBridge != null)
+        {
+            if (interactPressed)
+            {
+                focusedBridge.TryActivate();
+            }
+
+            bool canInteract =
+                focusedBridge.CanActivate ||
+                focusedBridge.IsExtended ||
+                focusedBridge.IsAnchored;
+
+            SetCrosshairColor(
+                canInteract
+                    ? interactColor
+                    : blockedColor
+            );
+
+            return;
+        }
+
         if (focusedObject == null)
         {
             SetCrosshairColor(normalColor);
@@ -116,6 +139,7 @@ public class PlayerInteraction : MonoBehaviour
 
         // Highlight the focused object
         focusedObject.SetHighlighted(true);
+
         SetCrosshairColor(interactColor);
 
         if (interactPressed)
@@ -127,29 +151,40 @@ public class PlayerInteraction : MonoBehaviour
     private void UpdateFocus()
     {
         PickupObject newFocus = null;
+        BridgeController newBridge = null;
 
         if (TryGetClosestHit(
             interactionDistance,
             out RaycastHit hit))
         {
-            newFocus =
-                hit.collider.GetComponentInParent<PickupObject>();
+            newFocus = hit.collider
+                .GetComponentInParent<PickupObject>();
+
+            newBridge = hit.collider
+                .GetComponentInParent<BridgeController>();
         }
 
-        if (newFocus == focusedObject)
+        if (newFocus != focusedObject)
         {
-            return;
+            ClearFocus();
+
+            focusedObject = newFocus;
         }
 
-        ClearFocus();
-
-        focusedObject = newFocus;
+        focusedBridge = newBridge;
     }
 
-    private bool TryGetClosestHit(
+    public bool TryGetClosestHit(
         float distance,
         out RaycastHit closestHit)
     {
+        closestHit = default;
+
+        if (playerCamera == null)
+        {
+            return false;
+        }
+
         RaycastHit[] hits = Physics.RaycastAll(
             playerCamera.position,
             playerCamera.forward,
@@ -157,8 +192,6 @@ public class PlayerInteraction : MonoBehaviour
             Physics.DefaultRaycastLayers,
             QueryTriggerInteraction.Ignore
         );
-
-        closestHit = default;
 
         float closestDistance = distance;
         bool found = false;
@@ -240,7 +273,6 @@ public class PlayerInteraction : MonoBehaviour
             playerCamera.position +
             playerCamera.forward * distance;
 
-        // Check the target position
         if (!CanOccupyPosition(targetCenter))
         {
             return false;
@@ -350,6 +382,7 @@ public class PlayerInteraction : MonoBehaviour
         }
 
         heldObject.EndHold();
+
         heldObject = null;
 
         SetCrosshairColor(normalColor);
@@ -376,6 +409,7 @@ public class PlayerInteraction : MonoBehaviour
         }
 
         focusedObject = null;
+        focusedBridge = null;
     }
 
     private bool IsPlayerCollider(Collider other)

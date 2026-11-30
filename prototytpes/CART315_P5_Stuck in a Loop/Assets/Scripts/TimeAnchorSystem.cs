@@ -18,6 +18,8 @@ public class TimeAnchorSystem : MonoBehaviour
 
     public TimeAnchorObject[] anchorObjects;
 
+    public BridgeController[] bridgeObjects;
+
     [Header("UI References")]
     public TMP_Text anchorBudgetText;
     public TMP_Text anchoredCountText;
@@ -39,6 +41,10 @@ public class TimeAnchorSystem : MonoBehaviour
         registeredObjects =
         new HashSet<TimeAnchorObject>();
 
+    private readonly HashSet<BridgeController>
+        registeredBridges =
+        new HashSet<BridgeController>();
+
     public int RemainingAnchors =>
         Mathf.Max(0, anchorsPerLoop - usedThisLoop);
 
@@ -48,10 +54,21 @@ public class TimeAnchorSystem : MonoBehaviour
         {
             int count = 0;
 
+            // Count anchored physical objects
             foreach (TimeAnchorObject obj
                 in registeredObjects)
             {
                 if (obj != null && obj.IsAnchored)
+                {
+                    count++;
+                }
+            }
+
+            // Count anchored bridges
+            foreach (BridgeController bridge
+                in registeredBridges)
+            {
+                if (bridge != null && bridge.IsAnchored)
                 {
                     count++;
                 }
@@ -72,10 +89,11 @@ public class TimeAnchorSystem : MonoBehaviour
 
     private void Start()
     {
-        if (loopManager == null)
+        if (loopManager == null ||
+            playerInteraction.playerCamera == null)
         {
             Debug.LogError(
-                "Loop Manager is not assigned!",
+                "Time Anchor references are missing!",
                 this
             );
 
@@ -83,18 +101,7 @@ public class TimeAnchorSystem : MonoBehaviour
             return;
         }
 
-        if (playerInteraction.playerCamera == null)
-        {
-            Debug.LogError(
-                "Player Camera is not assigned!",
-                this
-            );
-
-            enabled = false;
-            return;
-        }
-
-        // Register all anchorable objects
+        // Register physical objects
         if (anchorObjects != null)
         {
             foreach (TimeAnchorObject obj
@@ -103,6 +110,19 @@ public class TimeAnchorSystem : MonoBehaviour
                 if (obj != null)
                 {
                     registeredObjects.Add(obj);
+                }
+            }
+        }
+
+        // Register bridge mechanisms
+        if (bridgeObjects != null)
+        {
+            foreach (BridgeController bridge
+                in bridgeObjects)
+            {
+                if (bridge != null)
+                {
+                    registeredBridges.Add(bridge);
                 }
             }
         }
@@ -116,11 +136,10 @@ public class TimeAnchorSystem : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Detect beginning of a new loop
+        // Restore anchor budget
         if (loopManager.LoopCount != lastLoopCount)
         {
-            lastLoopCount =
-                loopManager.LoopCount;
+            lastLoopCount = loopManager.LoopCount;
 
             usedThisLoop = 0;
 
@@ -139,20 +158,18 @@ public class TimeAnchorSystem : MonoBehaviour
             return;
         }
 
-        if (!Keyboard.current.qKey
-            .wasPressedThisFrame)
+        if (!Keyboard.current.qKey.wasPressedThisFrame)
         {
             return;
         }
 
-        // Avoid pickup and anchor on the same frame
-        if (Keyboard.current.eKey
-            .wasPressedThisFrame)
+        // Do not process E and Q together
+        if (Keyboard.current.eKey.wasPressedThisFrame)
         {
             return;
         }
 
-        // Held objects must be dropped first
+        // Cannot anchor while carrying a cube
         if (playerInteraction.IsHolding)
         {
             Debug.Log(
@@ -167,32 +184,41 @@ public class TimeAnchorSystem : MonoBehaviour
 
     private void TryToggleAnchor()
     {
-        TimeAnchorObject target =
-            GetAnchorTarget();
-
-        if (target == null)
+        if (!playerInteraction.TryGetClosestHit(
+            playerInteraction.interactionDistance,
+            out RaycastHit hit))
         {
             return;
         }
 
-        // Only registered objects can be anchored
-        if (!registeredObjects.Contains(target))
+        // Detect a physical anchor object
+        TimeAnchorObject physicalObject =
+            hit.collider
+                .GetComponentInParent<TimeAnchorObject>();
+
+        // Detect a bridge control panel
+        BridgeController bridge =
+            hit.collider
+                .GetComponentInParent<BridgeController>();
+
+        bool validObject =
+            physicalObject != null &&
+            registeredObjects.Contains(physicalObject);
+
+        bool validBridge =
+            bridge != null &&
+            registeredBridges.Contains(bridge);
+
+        if (!validObject && !validBridge)
         {
             return;
         }
 
-        if (target.IsAnchored)
-        {
-            if (target.TryUnanchor())
-            {
-                UpdateHUD();
-            }
+        bool wasAnchored = validObject
+            ? physicalObject.IsAnchored
+            : bridge.IsAnchored;
 
-            return;
-        }
-
-        // Check remaining anchor budget
-        if (RemainingAnchors <= 0)
+        if (!wasAnchored && RemainingAnchors <= 0)
         {
             Debug.Log(
                 "No anchors remaining this loop."
@@ -201,68 +227,37 @@ public class TimeAnchorSystem : MonoBehaviour
             return;
         }
 
-        // Spend one anchor only if successful
-        if (target.TryAnchor())
-        {
-            usedThisLoop++;
+        bool success;
 
-            UpdateHUD();
+        if (validObject)
+        {
+            success = wasAnchored
+                ? physicalObject.TryUnanchor()
+                : physicalObject.TryAnchor();
         }
         else
         {
+            success = wasAnchored
+                ? bridge.TryUnanchor()
+                : bridge.TryAnchor();
+        }
+
+        if (!success)
+        {
             Debug.Log(
-                "Anchor failed. Place the object " +
-                "on a stable surface first."
+                "Anchor failed. Object or mechanism " +
+                "is not ready."
             );
+
+            return;
         }
-    }
 
-    private TimeAnchorObject GetAnchorTarget()
-    {
-        Transform playerCamera =
-            playerInteraction.playerCamera;
-
-        float distance =
-            playerInteraction.interactionDistance;
-
-        RaycastHit[] hits = Physics.RaycastAll(
-            playerCamera.position,
-            playerCamera.forward,
-            distance,
-            Physics.DefaultRaycastLayers,
-            QueryTriggerInteraction.Ignore
-        );
-
-        RaycastHit closestHit = default;
-
-        float closestDistance = distance;
-
-        bool found = false;
-
-        foreach (RaycastHit hit in hits)
+        if (!wasAnchored)
         {
-            if (hit.collider.transform == transform ||
-                hit.collider.transform
-                    .IsChildOf(transform))
-            {
-                continue;
-            }
-
-            if (hit.distance <= closestDistance)
-            {
-                closestDistance = hit.distance;
-                closestHit = hit;
-                found = true;
-            }
+            usedThisLoop++;
         }
 
-        if (!found)
-        {
-            return null;
-        }
-
-        return closestHit.collider
-            .GetComponentInParent<TimeAnchorObject>();
+        UpdateHUD();
     }
 
     private void UpdateHUD()
@@ -274,8 +269,8 @@ public class TimeAnchorSystem : MonoBehaviour
 
             anchorBudgetText.color =
                 RemainingAnchors > 0
-                ? availableColor
-                : exhaustedColor;
+                    ? availableColor
+                    : exhaustedColor;
         }
 
         if (anchoredCountText != null)
