@@ -33,6 +33,8 @@ public class PlayerInteraction : MonoBehaviour
 
     private BridgeController focusedBridge;
 
+    private SequenceSwitch focusedSwitch;
+
     public PickupObject HeldObject => heldObject;
     public bool IsHolding => heldObject != null;
 
@@ -95,6 +97,27 @@ public class PlayerInteraction : MonoBehaviour
         // Detect objects
         UpdateFocus();
 
+        if (focusedSwitch != null)
+        {
+            if (interactPressed)
+            {
+                focusedSwitch.TryActivate();
+            }
+
+            bool canInteract =
+                focusedSwitch.CanActivate ||
+                focusedSwitch.IsActivated ||
+                focusedSwitch.IsAnchored;
+
+            SetCrosshairColor(
+                canInteract
+                    ? interactColor
+                    : blockedColor
+            );
+
+            return;
+        }
+
         if (focusedBridge != null)
         {
             if (interactPressed)
@@ -139,7 +162,6 @@ public class PlayerInteraction : MonoBehaviour
 
         // Highlight the focused object
         focusedObject.SetHighlighted(true);
-
         SetCrosshairColor(interactColor);
 
         if (interactPressed)
@@ -152,6 +174,7 @@ public class PlayerInteraction : MonoBehaviour
     {
         PickupObject newFocus = null;
         BridgeController newBridge = null;
+        SequenceSwitch newSwitch = null;
 
         if (TryGetClosestHit(
             interactionDistance,
@@ -162,6 +185,9 @@ public class PlayerInteraction : MonoBehaviour
 
             newBridge = hit.collider
                 .GetComponentInParent<BridgeController>();
+
+            newSwitch = hit.collider
+                .GetComponentInParent<SequenceSwitch>();
         }
 
         if (newFocus != focusedObject)
@@ -172,6 +198,7 @@ public class PlayerInteraction : MonoBehaviour
         }
 
         focusedBridge = newBridge;
+        focusedSwitch = newSwitch;
     }
 
     public bool TryGetClosestHit(
@@ -410,6 +437,7 @@ public class PlayerInteraction : MonoBehaviour
 
         focusedObject = null;
         focusedBridge = null;
+        focusedSwitch = null;
     }
 
     private bool IsPlayerCollider(Collider other)

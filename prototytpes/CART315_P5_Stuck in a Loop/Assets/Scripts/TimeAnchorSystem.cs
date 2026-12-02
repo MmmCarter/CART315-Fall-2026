@@ -1,4 +1,5 @@
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,8 +18,9 @@ public class TimeAnchorSystem : MonoBehaviour
     public int anchorsPerLoop = 1;
 
     public TimeAnchorObject[] anchorObjects;
-
     public BridgeController[] bridgeObjects;
+
+    public SequenceSwitch[] sequenceObjects;
 
     [Header("UI References")]
     public TMP_Text anchorBudgetText;
@@ -45,6 +47,10 @@ public class TimeAnchorSystem : MonoBehaviour
         registeredBridges =
         new HashSet<BridgeController>();
 
+    private readonly HashSet<SequenceSwitch>
+        registeredSwitches =
+        new HashSet<SequenceSwitch>();
+
     public int RemainingAnchors =>
         Mathf.Max(0, anchorsPerLoop - usedThisLoop);
 
@@ -69,6 +75,16 @@ public class TimeAnchorSystem : MonoBehaviour
                 in registeredBridges)
             {
                 if (bridge != null && bridge.IsAnchored)
+                {
+                    count++;
+                }
+            }
+
+            foreach (SequenceSwitch sequence
+                in registeredSwitches)
+            {
+                if (sequence != null &&
+                    sequence.IsAnchored)
                 {
                     count++;
                 }
@@ -127,6 +143,19 @@ public class TimeAnchorSystem : MonoBehaviour
             }
         }
 
+        // Register sequence switches
+        if (sequenceObjects != null)
+        {
+            foreach (SequenceSwitch sequence
+                in sequenceObjects)
+            {
+                if (sequence != null)
+                {
+                    registeredSwitches.Add(sequence);
+                }
+            }
+        }
+
         lastLoopCount = loopManager.LoopCount;
 
         usedThisLoop = 0;
@@ -136,7 +165,8 @@ public class TimeAnchorSystem : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Restore anchor budget
+
+        // Restore anchor budget in a new loop
         if (loopManager.LoopCount != lastLoopCount)
         {
             lastLoopCount = loopManager.LoopCount;
@@ -191,34 +221,64 @@ public class TimeAnchorSystem : MonoBehaviour
             return;
         }
 
-        // Detect a physical anchor object
+        // Detect physical objects.
         TimeAnchorObject physicalObject =
             hit.collider
                 .GetComponentInParent<TimeAnchorObject>();
 
-        // Detect a bridge control panel
+        if (physicalObject != null &&
+            registeredObjects.Contains(physicalObject))
+        {
+            ProcessAnchor(
+                physicalObject.IsAnchored,
+                physicalObject.TryAnchor,
+                physicalObject.TryUnanchor
+            );
+
+            return;
+        }
+
+        // Detect bridge mechanisms.
         BridgeController bridge =
             hit.collider
                 .GetComponentInParent<BridgeController>();
 
-        bool validObject =
-            physicalObject != null &&
-            registeredObjects.Contains(physicalObject);
-
-        bool validBridge =
-            bridge != null &&
-            registeredBridges.Contains(bridge);
-
-        if (!validObject && !validBridge)
+        if (bridge != null &&
+            registeredBridges.Contains(bridge))
         {
+            ProcessAnchor(
+                bridge.IsAnchored,
+                bridge.TryAnchor,
+                bridge.TryUnanchor
+            );
+
             return;
         }
 
-        bool wasAnchored = validObject
-            ? physicalObject.IsAnchored
-            : bridge.IsAnchored;
+        // Phase 7: detect sequence switches.
+        SequenceSwitch sequence =
+            hit.collider
+                .GetComponentInParent<SequenceSwitch>();
 
-        if (!wasAnchored && RemainingAnchors <= 0)
+        if (sequence != null &&
+            registeredSwitches.Contains(sequence))
+        {
+            ProcessAnchor(
+                sequence.IsAnchored,
+                sequence.TryAnchor,
+                sequence.TryUnanchor
+            );
+        }
+    }
+
+    private void ProcessAnchor(
+        bool wasAnchored,
+        Func<bool> anchorAction,
+        Func<bool> unanchorAction)
+    {
+        // Unanchoring does not require a charge.
+        if (!wasAnchored &&
+            RemainingAnchors <= 0)
         {
             Debug.Log(
                 "No anchors remaining this loop."
@@ -227,20 +287,9 @@ public class TimeAnchorSystem : MonoBehaviour
             return;
         }
 
-        bool success;
-
-        if (validObject)
-        {
-            success = wasAnchored
-                ? physicalObject.TryUnanchor()
-                : physicalObject.TryAnchor();
-        }
-        else
-        {
-            success = wasAnchored
-                ? bridge.TryUnanchor()
-                : bridge.TryAnchor();
-        }
+        bool success = wasAnchored
+            ? unanchorAction()
+            : anchorAction();
 
         if (!success)
         {

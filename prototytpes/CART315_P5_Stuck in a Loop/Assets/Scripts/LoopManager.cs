@@ -7,7 +7,9 @@ using TMPro;
 public class LoopManager : MonoBehaviour
 {
     [Header("Loop Settings")]
-    [Min(1f)] public float loopDuration = 15f;
+    [Min(1f)]
+    public float loopDuration = 15f;
+
     public float warningTime = 3f;
 
     [Header("Player")]
@@ -31,12 +33,22 @@ public class LoopManager : MonoBehaviour
     public Color warningColor =
         new Color(1f, 0.255f, 0.255f);
 
+    public Color completionColor =
+        new Color(0.345f, 0.902f, 0.604f);
+
     private float remainingTime;
     private int loopCount = 1;
+
+    private bool isCompleted;
+
+    private float totalPlayTime;
 
     public float RemainingTime => remainingTime;
     public int LoopCount => loopCount;
     public float LoopDuration => loopDuration;
+
+    public bool IsCompleted => isCompleted;
+    public float TotalPlayTime => totalPlayTime;
 
     private void Start()
     {
@@ -60,11 +72,21 @@ public class LoopManager : MonoBehaviour
 
         remainingTime = loopDuration;
 
+        isCompleted = false;
+        totalPlayTime = 0f;
+
         UpdateUI();
     }
 
     private void LateUpdate()
     {
+        // Stop all time loops after completion.
+        if (isCompleted)
+        {
+            return;
+        }
+
+        // Reset if the player falls into the pit.
         if (enableFallReset &&
             playerReset.transform.position.y <
             fallResetHeight)
@@ -74,10 +96,10 @@ public class LoopManager : MonoBehaviour
             );
 
             ResetLoop();
-
             return;
         }
 
+        // Pause the timer when player control is released.
         if (!playerReset.HasControl)
         {
             return;
@@ -106,16 +128,22 @@ public class LoopManager : MonoBehaviour
 
     public void ResetLoop()
     {
-        // Release held objects first
+        // Never reset after completing the game
+        if (isCompleted)
+        {
+            return;
+        }
+
+        // Release held objects
         if (playerInteraction != null)
         {
             playerInteraction.ResetInteraction();
         }
 
-        // Restore player
+        // Restore the player
         playerReset.ResetPlayer();
 
-        // Restore non-anchored physical objects
+        // Restore all non-anchored physical objects
         if (resettableObjects != null)
         {
             foreach (ResettableObject obj
@@ -130,15 +158,39 @@ public class LoopManager : MonoBehaviour
 
         Physics.SyncTransforms();
 
-        // Start next loop
         loopCount++;
-
         remainingTime = loopDuration;
 
         UpdateUI();
 
         Debug.Log(
             "Time reset. Starting Loop " + loopCount
+        );
+    }
+
+    public void CompleteGame()
+    {
+        if (isCompleted)
+        {
+            return;
+        }
+
+        isCompleted = true;
+
+        if (playerInteraction != null)
+        {
+            playerInteraction.enabled = false;
+        }
+
+        UpdateUI();
+
+        Debug.Log("LOOP BROKEN");
+        Debug.Log("Total Loops: " + loopCount);
+
+        Debug.Log(
+            "Total Play Time: " +
+            totalPlayTime.ToString("F2") +
+            " seconds"
         );
     }
 
@@ -156,10 +208,17 @@ public class LoopManager : MonoBehaviour
             timerText.text =
                 $"{minutes:00}:{displaySeconds:00}";
 
-            timerText.color =
-                remainingTime <= warningTime
+            if (isCompleted)
+            {
+                timerText.color = completionColor;
+            }
+            else
+            {
+                timerText.color =
+                    remainingTime <= warningTime
                     ? warningColor
                     : normalColor;
+            }
         }
 
         if (loopText != null)
