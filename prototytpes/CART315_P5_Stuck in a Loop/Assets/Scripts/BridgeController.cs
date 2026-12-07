@@ -19,6 +19,7 @@ public class BridgeController : MonoBehaviour
     public Renderer bridgeRenderer;
     public Material normalBridgeMaterial;
     public Material anchoredMaterial;
+    public Material anchoredBridgeMaterial;
 
     [Header("Control Panel Appearance")]
     public Renderer[] panelRenderers;
@@ -270,7 +271,9 @@ public class BridgeController : MonoBehaviour
         {
             Material targetBridgeMaterial =
                 isAnchored
-                    ? anchoredMaterial
+                    ? (anchoredBridgeMaterial != null
+                        ? anchoredBridgeMaterial
+                        : anchoredMaterial)
                     : normalBridgeMaterial;
 
             if (targetBridgeMaterial != null)
