@@ -18,38 +18,78 @@ Overall, I feel that this theme in particular has provided me with crucial suppo
 # Asset Attribution
 
 ## Texture
-1. Long White Tiles
-   Creator: Sergej Majboroda — Photography; Jenelle van Heerden — Processing
-   Source: https://polyhaven.com/a/long_white_tiles
+1. Concrete 007
+   Creator: ambientCG
+   Source: https://ambientcg.com/view?id=Concrete007&utm
    License: CC0
    
-2. Granite Tile
-   Creator: Charlotte Baglioni
-   Source: https://polyhaven.com/a/granite_tile
+2. Concrete 048
+   Creator: ambientCG
+   Source: https://ambientcg.com/view?id=Concrete048&utm
    License: CC0
    
-3. Rough Concrete
-   Creator: Dimitrios Savva
-   Source: https://polyhaven.com/a/rough_concrete
+3. Metal Plates 001
+   Creator: ambientCG
+   Source: https://ambientcg.com/view?id=MetalPlates001&utm
    License: CC0
    
-4. Concrete Wall 003
-   Creator: Dimitrios Savva — Photography; Rico Cilliers — Processing
-   Source: https://polyhaven.com/a/concrete_wall_003
+4. Painted Metal 001
+   Creator: ambientCG
+   Source: https://ambientcg.com/view?id=PaintedMetal001&utm
    License: CC0
    
-5. Concrete Pavement
-   Creator: Charlotte Baglioni
-   Source: https://polyhaven.com/a/concrete_pavement
+5. Metal 037
+   Creator: ambientCG
+   Source: https://ambientcg.com/view?id=Metal037&utm
+   License: CC0
+
+6. Diamond Plate 009
+   Creator: ambientCG
+   Source: https://ambientcg.com/view?id=DiamondPlate009&utm
    License: CC0
 
 ## Music & Sounds
-1. Subway underpass #2
-   Creator: Joseph SARDIN & Axeline T
-   Source: https://bigsoundbank.com/passage-metro-2-s3596.html
+1. ambient spacecraft hum
+   Creator: AlaskaRobotics
+   Source: https://freesound.org/people/AlaskaRobotics/sounds/221570/?utm
    License: CC0
    
-2. Reverie
-   Creator: Scott Buckley
-   Source: https://www.scottbuckley.com.au/library/reverie/
-   License: released under CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+2. Box with Metal Latches hit.wav
+   Creator: suspensiondigital
+   Source: https://freesound.org/people/suspensiondigital/sounds/389704/?utm
+   License: CC0
+
+3. Sci Fi button beep
+   Creator: peephplecircus
+   Source: https://freesound.org/people/peepholecircus/sounds/196979/?utm
+   License: CC0
+
+4. beep.wav
+   Creator: SamsterBirdies
+   Source: https://freesound.org/people/SamsterBirdies/sounds/561347/?utm
+   License: CC0
+
+5. Sci Fi UI Button Sound 010.wav
+   Creator: crash_358
+   Source: https://freesound.org/people/crash_358/sounds/615533/?utm
+   License: CC0
+
+6. sci fi device powers down
+   Creator: squidge316
+   Source: https://freesound.org/people/squidge316/sounds/443465/?utm
+   License: CC0
+
+7. Fast Warp In
+   Creator: GammaGool
+   Source: https://freesound.org/people/GammaGool/sounds/735062/?utm
+   License: CC0
+
+8. Sci-Fi Charge Up.wav
+   Creator: Hemplock
+   Source: https://freesound.org/people/Hemplock/sounds/558679/?utm
+   License: CC0
+
+9. You've succeeded (game jingle)
+   Creator: Rolly-SfX
+   Source: https://freesound.org/people/Rolly-SFX/sounds/626259/?utm
+   License: CC0
